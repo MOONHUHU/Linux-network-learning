@@ -112,24 +112,18 @@ bool handleClientWrite(int client_fd,std::unordered_map<int, std::string>& send_
     // 2. 只要缓冲区中还有数据，就继续发送
     while(!output.empty()){
         // 3. 向客户端发送数据
-        ssize_t sent = send(
-            client_fd,
-            output.data(),
-            output.size(),
-            MSG_NOSIGNAL
-        );
+        ssize_t sent = send(client_fd,output.data(),output.size(),MSG_NOSIGNAL);
         // 4. 处理发送成功
-        if(sent > 0){
+        if(sent>0){
             // 删除已经成功发送的数据
-            output.erase(0,static_cast<size_t>(sent));
+            output.erase(0,(size_t)(sent));
         }
         // 5. 系统调用被信号中断
-        else if(sent == -1 && errno == EINTR){
-
+        else if(sent==-1&&errno==EINTR){
             continue;
         }
         // 6. 发送缓冲区暂时不可用
-        else if(sent == -1 &&(errno == EAGAIN || errno == EWOULDBLOCK)){
+        else if(sent==-1&&(errno==EAGAIN||errno==EWOULDBLOCK)){
             // 保留未发送的数据
             // 等待后续 EPOLLOUT 事件
             break;
@@ -215,24 +209,15 @@ void cleanup(int epoll_fd,int server_fd,std::unordered_map<int, std::string>& se
 {
     // 1. 清理所有客户端
     while(!send_buffers.empty()){
-
         // 获取一个客户端 FD
         int client_fd = send_buffers.begin()->first;
-
         // 关闭客户端并清理对应缓冲区
-        closeClient(
-            epoll_fd,
-            client_fd,
-            send_buffers
-        );
+        closeClient(epoll_fd,client_fd,send_buffers);
     }
-
     // 2. 关闭 Epoll
     close(epoll_fd);
-
     // 3. 关闭服务器监听 Socket
     close(server_fd);
-
     std::cout << "Server resources cleaned up\n";
 }
 int main(){
